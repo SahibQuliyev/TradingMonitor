@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Monitor/Monitor.csproj" />
+    <Project Path="src/TradingMonitor.Domain/TradingMonitor.Domain.csproj" />
+    <Project Path="src/TradingMonitor.Infrastructure/TradingMonitor.Infrastructure.csproj" />
+  </Folder>
+</Solution>
