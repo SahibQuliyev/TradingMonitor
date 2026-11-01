@@ -1,14 +1,14 @@
-namespace TradingMonitor.Infrastructure.Options;
+namespace TradingMonitor.Infrastructure.Settings;
 
 /// <summary>
-/// Configuration options for the directory monitoring service.
+/// Configuration options for the directory processor service.
 /// </summary>
-public class MonitorOptions
+public class DirectoryProcessorSettings
 {
     /// <summary>
-    /// Identifies section name in the options configuration file
+    /// Identifies section name in the options configuration file for the directory processor service.
     /// </summary>
-    public const string SectionName = "TradingMonitor";
+    public const string SectionName = "DirectoryProcessor";
 
     /// <summary>
     /// Gets or sets the target directory path to monitor for incoming trade data files.
@@ -21,12 +21,6 @@ public class MonitorOptions
     /// Default is "Quarantine".
     /// </summary>
     public string QuarantineDirectory { get; set; } = "Quarantine";
-
-    /// <summary>
-    /// Gets or sets the interval in seconds between directory polling cycles.
-    /// Default is 5 seconds.
-    /// </summary>
-    public int PollingIntervalSeconds { get; set; } = 5;
 
     /// <summary>
     /// Gets or sets the maximum number of retry attempts when a file is locked or busy.

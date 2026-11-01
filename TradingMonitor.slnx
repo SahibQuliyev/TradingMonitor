@@ -4,4 +4,7 @@
     <Project Path="src/TradingMonitor.Domain/TradingMonitor.Domain.csproj" />
     <Project Path="src/TradingMonitor.Infrastructure/TradingMonitor.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TradingMonitor.Infrastructure.Tests/TradingMonitor.Infrastructure.Tests.csproj" />
+  </Folder>
 </Solution>

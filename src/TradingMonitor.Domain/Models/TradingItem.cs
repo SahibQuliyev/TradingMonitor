@@ -1,4 +1,4 @@
-﻿namespace TradingMonitor.Domain.Models;
+namespace TradingMonitor.Domain.Models;
 
 /// <summary>
 /// Represents a single immutable trade record across all file formats.
