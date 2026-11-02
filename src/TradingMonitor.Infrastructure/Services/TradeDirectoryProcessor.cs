@@ -29,9 +29,6 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
 
     public async Task ProcessFilesAsync(CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Monitoring directory: {Directory}",
-            _options.InputDirectory);
-
         if (!Directory.Exists(_options.InputDirectory))
         {
             Directory.CreateDirectory(_options.InputDirectory);
@@ -42,12 +39,23 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
         var allFiles = Directory.GetFiles(_options.InputDirectory);
         var newFiles = allFiles.Where(f => !_processedFiles.ContainsKey(f)).ToArray();
 
-        if (newFiles.Length == 0) return;
+        if (newFiles.Length > 0)
+        {
+            _logger.LogInformation("Found {NewFileCount} new files to process in directory: {Directory}", newFiles.Length, _options.InputDirectory);
+        }
+        else
+        {
+            return;
+        }
 
         await Parallel.ForEachAsync(newFiles, cancellationToken, async (filePath, ct) =>
         {
             var loader = _loaderRegistry.GetLoaderForFile(filePath);
-            if (loader == null) return;
+            if (loader == null)
+            {
+                _logger.LogWarning("No loader found for file: {FilePath}", filePath);
+                return;
+            }
 
             try
             {
