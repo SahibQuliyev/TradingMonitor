@@ -14,7 +14,7 @@ public static class SettingsConfigurator
         var defaultPollingInterval = configuration.GetSection(MonitorSettings.SectionName).GetValue<int>("PollingIntervalSeconds");
 
         DefaultSettings.DirectoryPath = defaultDirectoryPath is null ? DefaultSettings.DirectoryPath : defaultDirectoryPath;
-        DefaultSettings.PollingIntervalSeconds = defaultPollingInterval < 1 || defaultPollingInterval > 3600 ? DefaultSettings.PollingIntervalSeconds : defaultPollingInterval;
+        DefaultSettings.PollingIntervalSeconds = DefaultSettings.PollingIntervalSeconds;
 
         return new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)

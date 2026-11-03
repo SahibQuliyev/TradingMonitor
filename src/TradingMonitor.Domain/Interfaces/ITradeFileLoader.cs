@@ -8,6 +8,11 @@ namespace TradingMonitor.Domain.Interfaces;
 public interface ITradeFileLoader
 {
     /// <summary>
+    /// Trade file loader name
+    /// </summary>
+    public string Name => GetType().Name;
+
+    /// <summary>
     /// File extensions supported by this loader (e.g., [".csv"]).
     /// </summary>
     public IReadOnlyCollection<string> SupportedExtensions { get; }

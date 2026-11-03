@@ -1,6 +1,10 @@
+using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using TradingMonitor.Infrastructure.Plugins;
+using TradingMonitor.Infrastructure.Settings;
 using TradingMonitor.UI.Extensions;
 using TradingMonitor.UI.Logging;
 using TradingMonitor.UI.ViewModels;
@@ -46,6 +50,14 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         await _host.StartAsync();
+
+        var pluginsSettings = _host.Services.GetRequiredService<IOptions<PluginsSettings>>().Value;
+
+        var pluginManager = _host.Services.GetRequiredService<IPluginManager>();
+        var pluginsDir = Path.Combine(AppContext.BaseDirectory, pluginsSettings.DirectoryRelativePath);
+        var enabledLoaders = pluginsSettings.AllowedLoaders;
+
+        pluginManager.InitializePlugins(pluginsDir, enabledLoaders);
 
         var mainWindow = _host.Services.GetRequiredService<MainWindow>();
         mainWindow.DataContext = _host.Services.GetRequiredService<MainViewModel>();

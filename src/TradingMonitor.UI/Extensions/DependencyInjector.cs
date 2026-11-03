@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TradingMonitor.Domain.Interfaces;
 using TradingMonitor.Infrastructure.Loaders;
+using TradingMonitor.Infrastructure.Plugins;
 using TradingMonitor.Infrastructure.Services;
 using TradingMonitor.Infrastructure.Settings;
 using TradingMonitor.Infrastructure.SettingsService;
@@ -18,6 +19,7 @@ public static class DependencyInjector
         services.Configure<DirectorySettings>(configuration.GetSection(DirectorySettings.SectionName));
         services.Configure<ProcessorSettings>(configuration.GetSection(ProcessorSettings.SectionName));
         services.Configure<MonitorSettings>(configuration.GetSection(MonitorSettings.SectionName));
+        services.Configure<PluginsSettings>(configuration.GetSection(PluginsSettings.SectionName));
 
         return services;
     }
@@ -41,6 +43,8 @@ public static class DependencyInjector
 
     public static IServiceCollection AddLoaders(this IServiceCollection services)
     {
+        services.AddSingleton<IPluginManager, PluginManager>();
+
         services.AddSingleton<ITradeFileLoader, CsvTradeFileLoader>();
         services.AddSingleton<ITradeFileLoader, TxtTradeFileLoader>();
         services.AddSingleton<ITradeFileLoader, XmlTradeFileLoader>();
