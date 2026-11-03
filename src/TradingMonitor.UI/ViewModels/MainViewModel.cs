@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using TradingMonitor.Domain.Models;
 using TradingMonitor.Infrastructure.Services;
 using TradingMonitor.UI.Logging;
@@ -15,6 +16,12 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly Dispatcher _dispatcher;
     private readonly UiLoggerProvider _loggerProvider;
+
+    [ObservableProperty]
+    public partial bool IsSettingsOpen { get; set; }
+
+    [ObservableProperty]
+    public partial SettingsViewModel SettingsViewModel { get; set; }
 
     /// <summary>
     /// Gets the collection of log entries intercepted by the UI logger provider, 
@@ -36,14 +43,17 @@ public partial class MainViewModel : ObservableObject
     /// <summary>
     /// Initializes a new instance of the <see cref="MainViewModel"/> class.
     /// </summary>
-    /// <param name="processor">The trade directory processor service.</param>
+    /// <param name="monitorService">The trade directory monitor background service.</param>
+    /// /// <param name="settingsViewModel">The settings view model instance.</param>
     /// <param name="loggerProvider">The UI logger provider.</param>
-    public MainViewModel(DirectoryMonitorService monitorService, UiLoggerProvider loggerProvider)
+    public MainViewModel(BackgroundMonitorService monitorService, SettingsViewModel settingsViewModel, UiLoggerProvider loggerProvider)
     {
         _dispatcher = Dispatcher.CurrentDispatcher;
+        SettingsViewModel = settingsViewModel;
         _loggerProvider = loggerProvider;
 
         monitorService.FilesLoaded += OnFilesLoaded;
+        SettingsViewModel.OnSettingsSaved += (sender, e) => IsSettingsOpen = false;
     }
 
     /// <summary>
@@ -61,5 +71,14 @@ public partial class MainViewModel : ObservableObject
                 Trades.Add(item);
             }
         });
+    }
+
+    /// <summary>
+    /// Toggles the visibility of the settings flyout panel.
+    /// </summary>
+    [RelayCommand]
+    private void ToggleSettings()
+    {
+        IsSettingsOpen = !IsSettingsOpen;
     }
 }

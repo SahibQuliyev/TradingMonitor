@@ -10,9 +10,15 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
 {
     private readonly ILogger<TradeDirectoryProcessor> _logger;
     private readonly ITradeLoaderRegistry _loaderRegistry;
-    private readonly DirectoryProcessorSettings _options;
+    private readonly ProcessorSettings _processorSettings;
 
-    private readonly ConcurrentDictionary<string, byte> _processedFiles = new(StringComparer.OrdinalIgnoreCase);
+    private string _directoryPath;
+    private string _unprocessedDirectoryPath;
+    private string _processedDirectoryPath;
+    private string _quarantineDirectoryPath;
+
+    private string _previousDirectoryPath = string.Empty;
+
     private readonly ConcurrentDictionary<string, int> _failedFiles = new();
 
     public event EventHandler<IReadOnlyCollection<TradeItem>>? FilesLoaded;
@@ -20,28 +26,40 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
     public TradeDirectoryProcessor(
         ILogger<TradeDirectoryProcessor> logger,
         ITradeLoaderRegistry loaderRegistry,
-        IOptions<DirectoryProcessorSettings> options)
+        IOptionsMonitor<DirectorySettings> directorySettings,
+        IOptions<ProcessorSettings> processorSettings)
     {
         _logger = logger;
         _loaderRegistry = loaderRegistry;
-        _options = options.Value;
+
+        _directoryPath = directorySettings.CurrentValue.DirectoryPath;
+        _processorSettings = processorSettings.Value;
+
+        _previousDirectoryPath = _directoryPath;
+
+        RecalculatePaths();
+
+        directorySettings.OnChange(newOptions =>
+        {
+            if (_previousDirectoryPath == newOptions.DirectoryPath) return;
+
+            _previousDirectoryPath = newOptions.DirectoryPath;
+            _directoryPath = newOptions.DirectoryPath;
+            RecalculatePaths();
+            _logger.LogInformation("Directory processor updated to process directory: {DirectoryPath}", _directoryPath);
+        });
     }
 
     public async Task ProcessFilesAsync(CancellationToken cancellationToken)
     {
-        if (!Directory.Exists(_options.InputDirectory))
-        {
-            Directory.CreateDirectory(_options.InputDirectory);
-            _logger.LogWarning("Input directory was missing and has been re-created: {Directory}", _options.InputDirectory);
-            return;
-        }
 
-        var allFiles = Directory.GetFiles(_options.InputDirectory);
-        var newFiles = allFiles.Where(f => !_processedFiles.ContainsKey(f)).ToArray();
+        Directory.CreateDirectory(_unprocessedDirectoryPath);
+
+        var newFiles = Directory.GetFiles(_unprocessedDirectoryPath);
 
         if (newFiles.Length > 0)
         {
-            _logger.LogInformation("Found {NewFileCount} new files to process in directory: {Directory}", newFiles.Length, _options.InputDirectory);
+            _logger.LogInformation("Found {NewFileCount} new files to process in directory: {Directory}", newFiles.Length, _unprocessedDirectoryPath);
         }
         else
         {
@@ -73,12 +91,13 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
                 }
                 else
                 {
-                    _processedFiles.TryAdd(filePath, 0);
+                    MoveFile(filePath, _processedDirectoryPath);
                     FilesLoaded?.Invoke(this, items);
                 }
             }
             catch (Exception ex)
             {
+                HandleFailedFile(filePath);
                 _logger.LogError(ex, "Failed to load file: {FilePath}", filePath);
             }
         });
@@ -90,25 +109,14 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
 
         var failCount = _failedFiles.AddOrUpdate(filePath, 1, (_, count) => count + 1);
 
-        if (failCount >= _options.MaxTradeItemExtractionAttempts)
+        if (failCount >= _processorSettings.MaxTradeItemExtractionAttempts)
         {
             _logger.LogError("File {FilePath} reached max extraction attempts ({Count}). Moving to quarantine.",
                 filePath, failCount);
 
             try
             {
-                Directory.CreateDirectory(_options.QuarantineDirectory);
-                var destPath = Path.Combine(_options.QuarantineDirectory, Path.GetFileName(filePath));
-
-                if (File.Exists(destPath))
-                {
-                    var fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
-                    var ext = Path.GetExtension(filePath);
-                    destPath = Path.Combine(_options.QuarantineDirectory, $"{fileNameWithoutExt}_{Guid.NewGuid():N}{ext}");
-                }
-
-                File.Move(filePath, destPath);
-                _failedFiles.TryRemove(filePath, out _);
+                MoveFile(filePath, _quarantineDirectoryPath);
             }
             catch (Exception ex)
             {
@@ -117,9 +125,25 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
         }
     }
 
+    private void MoveFile(string filePath, string destBasePath)
+    {
+        Directory.CreateDirectory(destBasePath);
+        var destPath = Path.Combine(destBasePath, Path.GetFileName(filePath));
+
+        if (File.Exists(destPath))
+        {
+            var fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
+            var ext = Path.GetExtension(filePath);
+            destPath = Path.Combine(destBasePath, $"{fileNameWithoutExt}_{Guid.NewGuid():N}{ext}");
+        }
+
+        File.Move(filePath, destPath);
+        _failedFiles.TryRemove(filePath, out _);
+    }
+
     private async Task<bool> IsFileReadyAsync(string filePath, CancellationToken ct)
     {
-        for (var i = 0; i < _options.MaxFileAccessRetries; i++)
+        for (var i = 0; i < _processorSettings.MaxFileAccessRetries; i++)
         {
             try
             {
@@ -128,9 +152,16 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
             }
             catch (IOException)
             {
-                await Task.Delay(_options.FileAccessRetryDelayMs, ct);
+                await Task.Delay(_processorSettings.FileAccessRetryDelayMs, ct);
             }
         }
         return false;
+    }
+
+    private void RecalculatePaths()
+    {
+        _unprocessedDirectoryPath = Path.Combine(_directoryPath, "Unprocessed");
+        _processedDirectoryPath = Path.Combine(_directoryPath, "Processed");
+        _quarantineDirectoryPath = Path.Combine(_directoryPath, "Quarantine");
     }
 }

@@ -3,7 +3,7 @@ namespace TradingMonitor.Infrastructure.Settings;
 /// <summary>
 /// Configuration options for the directory monitor background service.
 /// </summary>
-public class BackgroundMonitorSettings
+public class MonitorSettings
 {
     /// <summary>
     /// Identifies section name in the options configuration file for the background monitor service.

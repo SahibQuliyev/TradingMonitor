@@ -19,7 +19,7 @@ public class TradeDirectoryProcessorTests : IDisposable
     private readonly ILogger<TradeDirectoryProcessor> _loggerMock;
     private readonly ITradeLoaderRegistry _loaderRegistryMock;
     private readonly ITradeFileLoader _loaderMock;
-    private readonly DirectoryProcessorSettings _options;
+    private readonly ProcessorSettings _options;
 
     public TradeDirectoryProcessorTests()
     {
@@ -34,7 +34,7 @@ public class TradeDirectoryProcessorTests : IDisposable
         _loaderRegistryMock = Substitute.For<ITradeLoaderRegistry>();
         _loaderMock = Substitute.For<ITradeFileLoader>();
 
-        _options = new DirectoryProcessorSettings
+        _options = new ProcessorSettings
         {
             InputDirectory = _inputDirectory,
             QuarantineDirectory = _quarantineDirectory,

@@ -3,7 +3,6 @@
     <File Path="techDebt.md" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="src/Monitor/Monitor.csproj" />
     <Project Path="src/TradingMonitor.Domain/TradingMonitor.Domain.csproj" />
     <Project Path="src/TradingMonitor.Infrastructure/TradingMonitor.Infrastructure.csproj" />
     <Project Path="src/TradingMonitor.UI/TradingMonitor.UI.csproj" />

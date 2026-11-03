@@ -3,24 +3,12 @@ namespace TradingMonitor.Infrastructure.Settings;
 /// <summary>
 /// Configuration options for the directory processor service.
 /// </summary>
-public class DirectoryProcessorSettings
+public class ProcessorSettings
 {
     /// <summary>
     /// Identifies section name in the options configuration file for the directory processor service.
     /// </summary>
     public const string SectionName = "DirectoryProcessor";
-
-    /// <summary>
-    /// Gets or sets the target directory path to monitor for incoming trade data files.
-    /// Default is "TradingInput".
-    /// </summary>
-    public string InputDirectory { get; set; } = "TradingInput";
-
-    /// <summary>
-    /// Gets or sets the target directory path for files that repeatedly fail validation or extraction.
-    /// Default is "Quarantine".
-    /// </summary>
-    public string QuarantineDirectory { get; set; } = "Quarantine";
 
     /// <summary>
     /// Gets or sets the maximum number of retry attempts when a file is locked or busy.

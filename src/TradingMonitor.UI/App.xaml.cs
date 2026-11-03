@@ -1,11 +1,7 @@
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using TradingMonitor.Domain.Interfaces;
-using TradingMonitor.Infrastructure.Loaders;
-using TradingMonitor.Infrastructure.Services;
-using TradingMonitor.Infrastructure.Settings;
+using TradingMonitor.UI.Extensions;
 using TradingMonitor.UI.Logging;
 using TradingMonitor.UI.ViewModels;
 
@@ -30,38 +26,14 @@ public partial class App : Application
         _host = Host.CreateDefaultBuilder()
             .ConfigureServices((context, services) =>
             {
-                // Configuration Settings
-                services.Configure<DirectoryProcessorSettings>(
-                    context.Configuration.GetSection(DirectoryProcessorSettings.SectionName));
-                services.Configure<BackgroundMonitorSettings>(
-                    context.Configuration.GetSection(BackgroundMonitorSettings.SectionName));
+                var configuration = context.Configuration.ConfigureDefaultSettings();
 
-                // Application Services
-                services.AddSingleton<ITradeLoaderRegistry, TradeLoaderRegistry>();
-                services.AddSingleton<ITradeDirectoryProcessor, TradeDirectoryProcessor>();
-
-                // Background Service
-                services.AddSingleton<DirectoryMonitorService>();
-                services.AddHostedService(provider => provider.GetRequiredService<DirectoryMonitorService>());
-
-                // Loaders
-                services.AddSingleton<ITradeFileLoader, CsvTradeFileLoader>();
-                services.AddSingleton<ITradeFileLoader, TxtTradeFileLoader>();
-                services.AddSingleton<ITradeFileLoader, XmlTradeFileLoader>();
-
-                // UI Components
-                services.AddSingleton<MainViewModel>();
-                services.AddSingleton<MainWindow>();
-
-                // Logging
-                services.AddLogging(loggingBuilder =>
-                {
-                    loggingBuilder.ClearProviders();
-                    loggingBuilder.AddConsole();
-                    loggingBuilder.AddProvider(uiLoggerProvider);
-                });
-
-                services.AddSingleton(uiLoggerProvider);
+                services.AddSettings(configuration)
+                        .AddApplicationServices()
+                        .AddBackgroundServices()
+                        .AddLoaders()
+                        .AddViewModels()
+                        .AddLogging(uiLoggerProvider);
             })
             .Build();
     }

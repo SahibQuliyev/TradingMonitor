@@ -1,0 +1,92 @@
+<UserControl x:Class="TradingMonitor.UI.Views.SettingsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:vm="clr-namespace:TradingMonitor.UI.ViewModels" d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="450">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,20">
+            <TextBlock Text="Application Settings" 
+                   FontSize="18" 
+                   FontWeight="SemiBold" 
+                   VerticalAlignment="Center"
+                   DockPanel.Dock="Left"/>
+
+            <Button Content="✕" 
+                Command="{Binding DataContext.ToggleSettingsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                Width="30" Height="30" 
+                DockPanel.Dock="Right" 
+                Background="Transparent" 
+                BorderBrush="Transparent" 
+                FontWeight="Bold"
+                FontSize="14"/>
+        </DockPanel>
+
+        <!-- Input Directory Setting -->
+        <StackPanel Grid.Row="1" Margin="0,0,0,15">
+            <TextBlock Text="Input Directory Path" FontWeight="Medium" Margin="0,0,0,5"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBox Grid.Column="0" 
+                     Text="{Binding InputDirectory, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" 
+                     Padding="8,6" 
+                     VerticalAlignment="Center"
+                     IsReadOnly="True" 
+                     Background="#FFF5F5F5"
+                     Cursor="Arrow"/>
+                <Button Grid.Column="1" Content="..." Command="{Binding BrowseFolderCommand}" Width="40" Margin="5,0,0,0" Padding="0"/>
+            </Grid>
+        </StackPanel>
+
+        <!-- Polling Interval Setting -->
+        <StackPanel Grid.Row="2" Margin="0,0,0,20">
+            <DockPanel LastChildFill="False" Margin="0,0,0,5">
+                <TextBlock Text="Polling Interval (Seconds)" FontWeight="Medium" DockPanel.Dock="Left"/>
+                <TextBlock Text="(Range: 1 – 3600)" FontSize="11" Foreground="Gray" VerticalAlignment="Center" Margin="8,0,0,0" DockPanel.Dock="Left"/>
+            </DockPanel>
+
+            <TextBox Text="{Binding PollingIntervalSeconds, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" 
+                 Padding="8,6" 
+                 Width="150" 
+                 HorizontalAlignment="Left"/>
+            
+        </StackPanel>
+
+        <!-- Action Panel -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0" 
+                Content="Save Settings" 
+                Command="{Binding SaveSettingsCommand}" 
+                Padding="0,8" 
+                HorizontalAlignment="Stretch"/>
+
+            <Button Grid.Column="2" 
+                Content="Set Default" 
+                Command="{Binding SetDefaultSettingsCommand}" 
+                Padding="0,8" 
+                HorizontalAlignment="Stretch"/>
+        </Grid>
+    </Grid>
+</UserControl>
