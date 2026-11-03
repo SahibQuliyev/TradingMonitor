@@ -1,4 +1,4 @@
-namespace TradingMonitor.Infrastructure.SettingsService;
+namespace TradingMonitor.Infrastructure.Services;
 
 /// <summary>
 /// Provides centralized file system paths for application configuration and user settings.

@@ -26,8 +26,6 @@ public class PluginManager : IPluginManager
     /// <inheritdoc />
     public void InitializePlugins(string pluginsDirectory, IEnumerable<string> enabledLoaderNames)
     {
-        Directory.CreateDirectory(pluginsDirectory);
-
         var enabledSet = new HashSet<string>(enabledLoaderNames, StringComparer.OrdinalIgnoreCase);
         var dllFiles = Directory.GetFiles(pluginsDirectory, PluginSearchPattern, SearchOption.AllDirectories);
 

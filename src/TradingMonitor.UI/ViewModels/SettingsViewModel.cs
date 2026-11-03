@@ -4,8 +4,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Options;
 using Microsoft.Win32;
+using TradingMonitor.Infrastructure.Services;
 using TradingMonitor.Infrastructure.Settings;
-using TradingMonitor.Infrastructure.SettingsService;
 
 namespace TradingMonitor.UI.ViewModels;
 

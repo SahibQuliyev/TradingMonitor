@@ -1,7 +1,7 @@
 using System.Text.Json;
 using TradingMonitor.Infrastructure.Settings;
 
-namespace TradingMonitor.Infrastructure.SettingsService;
+namespace TradingMonitor.Infrastructure.Services;
 
 /// <summary>
 /// Provides functionality for managing, loading, and saving user application settings.

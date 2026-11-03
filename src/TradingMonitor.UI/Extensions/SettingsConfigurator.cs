@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using TradingMonitor.Infrastructure.Services;
 using TradingMonitor.Infrastructure.Settings;
-using TradingMonitor.Infrastructure.SettingsService;
 
 namespace TradingMonitor.UI.Extensions;
 
@@ -10,11 +11,13 @@ public static class SettingsConfigurator
     {
         var userSettingsPath = SettingsPathProvider.GetUserSettingsPath();
 
-        var defaultDirectoryPath = configuration.GetSection(DirectorySettings.SectionName).GetValue<string>("DirectoryPath");
-        var defaultPollingInterval = configuration.GetSection(MonitorSettings.SectionName).GetValue<int>("PollingIntervalSeconds");
+        var defaultDirectoryPath = configuration.GetSection(DirectorySettings.SectionName)
+            .GetValue<string>(nameof(DirectorySettings.DirectoryPath));
+        var defaultPollingInterval = configuration.GetSection(MonitorSettings.SectionName)
+            .GetValue<int>(nameof(MonitorSettings.PollingIntervalSeconds));
 
         DefaultSettings.DirectoryPath = defaultDirectoryPath is null ? DefaultSettings.DirectoryPath : defaultDirectoryPath;
-        DefaultSettings.PollingIntervalSeconds = DefaultSettings.PollingIntervalSeconds;
+        DefaultSettings.PollingIntervalSeconds = defaultPollingInterval;
 
         return new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
