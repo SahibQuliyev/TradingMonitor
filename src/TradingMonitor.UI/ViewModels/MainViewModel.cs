@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -93,7 +92,8 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 
+    /// Opens a file dialog allowing the user to select one or more plugin DLL files 
+    /// and delegates their ingestion and dynamic loading to the plugin manager.
     /// </summary>
     [RelayCommand]
     private void LoadPlugins()
@@ -101,7 +101,7 @@ public partial class MainViewModel : ObservableObject
         var dialog = new OpenFileDialog
         {
             Title = "Select Plugin DLLs",
-            Filter = "Plugin DLL files (*.dll)|*.dll|All files (*.*)|*.*",
+            Filter = "Plugin DLL files (*.dll)|*.dll",
             Multiselect = true
         };
 

@@ -1,3 +1,5 @@
+using TradingMonitor.Domain.Interfaces;
+
 namespace TradingMonitor.Domain.Models;
 
 /// <summary>

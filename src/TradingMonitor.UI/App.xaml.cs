@@ -31,7 +31,6 @@ public partial class App : Application
 
                 services.AddSettings(configuration)
                         .AddApplicationServices()
-                        .AddBackgroundServices()
                         .AddViewModels()
                         .AddLogging(uiLoggerProvider);
             })

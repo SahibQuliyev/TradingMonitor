@@ -2,6 +2,9 @@ using TradingMonitor.Domain.Models;
 
 namespace TradingMonitor.Infrastructure.Services;
 
+/// <summary>
+/// Defines methods for scanning, monitoring, and processing trade files within the designated directory using active plugins.
+/// </summary>
 public interface ITradeDirectoryProcessor
 {
     /// <summary>

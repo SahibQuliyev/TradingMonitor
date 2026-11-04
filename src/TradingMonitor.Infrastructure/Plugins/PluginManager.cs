@@ -1,11 +1,13 @@
 using System.Reflection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using TradingMonitor.Domain.Interfaces;
+using TradingMonitor.Infrastructure.Settings;
 
 namespace TradingMonitor.Infrastructure.Plugins;
 
 /// <summary>
-/// Standard implementation of <see cref="IPluginManager"/> utilizing reflection and context isolation.
+/// Manages the lifecycle, dynamic discovery, isolation context, and execution of third-party trade file loader plugins.
 /// </summary>
 public class PluginManager : IPluginManager
 {
@@ -13,67 +15,89 @@ public class PluginManager : IPluginManager
     private readonly List<ITradeFileLoader> _activeLoaders = [];
     private readonly List<PluginLoadContext> _loadContexts = [];
     private readonly ILogger<PluginManager> _logger;
+    private readonly string _pluginsDirectory;
 
-    public PluginManager(ILogger<PluginManager> logger)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PluginManager"/> class.
+    /// </summary>
+    /// <param name="logger">The diagnostic logger instance.</param>
+    /// <param name="settings">The options monitor providing plugin configuration settings.</param>
+    public PluginManager(ILogger<PluginManager> logger, IOptions<PluginsSettings> settings)
     {
         _logger = logger;
+        var pluginsDirectory = settings.Value.DirectoryRelativePath;
+
+        _pluginsDirectory = Path.Combine(AppContext.BaseDirectory, pluginsDirectory);
+        Directory.CreateDirectory(_pluginsDirectory);
+
     }
 
     /// <summary>
-    /// Scans the plugins directory and activates loaders allowed by the configuration.
+    /// Triggered when the application host is ready to start, scanning and loading existing plugins from the directory.
     /// </summary>
-    /// <param name="pluginsDirectory">The absolute or relative path to the plugins folder.</param>
-    /// <param name="enabledLoaderNames">A collection of allowed loader names from the settings.</param>
-    /// <param name="logger">The diagnostic logger instance.</param>
-    public void InitializePlugins(string pluginsDirectory)
+    /// <param name="cancellationToken">Indicated that the start process has been aborted.</param>
+    /// <returns>A task that represents the asynchronous start operation.</returns>
+    public Task StartAsync(CancellationToken cancellationToken)
     {
-        var dllFiles = Directory.GetFiles(pluginsDirectory, PluginSearchPattern, SearchOption.AllDirectories);
+        try
+        {
+            var dllFiles = Directory.GetFiles(_pluginsDirectory, PluginSearchPattern, SearchOption.AllDirectories);
+            LoadPlugins(dllFiles);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to retrieve plugin files from directory: {DirectoryPath}", _pluginsDirectory);
+        }
 
-        LoadPlugins(dllFiles);
+        return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="dllFiles"></param>
+    /// <inheritdoc />
     public void HandlePluginsLoading(string[] filePaths)
     {
+        var loadedFileNames = new List<string>();
+
         foreach (var filePath in filePaths)
         {
             try
             {
-                var destinationFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, _);
-                Directory.CreateDirectory(destinationFolder);
-
                 var fileName = Path.GetFileName(filePath);
-                var destinationPath = Path.Combine(destinationFolder, fileName);
+                var destinationPath = Path.Combine(_pluginsDirectory, fileName);
 
-                // Копируем выбранную DLL в рабочую папку плагинов (если её там еще нет)
-                if (!File.Exists(destinationPath))
-                {
-                    File.Copy(filePath, destinationPath);
-                }
+                File.Copy(filePath, destinationPath);
 
-                // Здесь можно вызвать метод вашего PluginManager для динамической до-загрузки 
-                // или просто уведомить пользователя, что файл успешно добавлен
+
+                loadedFileNames.Add(destinationPath);
             }
             catch (Exception ex)
             {
-                // Обработка ошибок (например, файл заблокирован или нет прав)
+                _logger.LogError(ex, "Failed to copy plugin file: {FilePath}", filePath);
             }
         }
-        LoadPlugins(fileNames);
+
+        LoadPlugins([.. loadedFileNames]);
+    }
+
+    /// <inheritdoc />
+    public ITradeFileLoader? GetLoaderForFile(string filePath)
+    {
+        var ext = Path.GetExtension(filePath);
+        return _activeLoaders.FirstOrDefault(l => l.SupportedExtensions.Contains(ext));
     }
 
 
+    /// <summary>
+    /// Loads assemblies using isolated <see cref="PluginLoadContext"/> instances and registers valid trade loaders.
+    /// </summary>
+    /// <param name="dllFiles">The array of assembly file paths to process.</param>
     private void LoadPlugins(string[] dllFiles)
     {
-        foreach (var dllPath in dllFiles)
+        foreach (var dllFile in dllFiles)
         {
             try
             {
-                var loadContext = new PluginLoadContext(dllPath);
-                var assembly = loadContext.LoadFromAssemblyName(new AssemblyName(Path.GetFileNameWithoutExtension(dllPath)));
+                var loadContext = new PluginLoadContext(dllFile);
+                var assembly = loadContext.LoadFromAssemblyName(new AssemblyName(Path.GetFileNameWithoutExtension(dllFile)));
 
                 var loaderTypes = assembly.GetTypes()
                     .Where(t => typeof(ITradeFileLoader).IsAssignableFrom(t) && !t.IsInterface && !t.IsAbstract);
@@ -82,35 +106,20 @@ public class PluginManager : IPluginManager
                 {
                     if (Activator.CreateInstance(type) is ITradeFileLoader loader)
                     {
-
                         _activeLoaders.Add(loader);
                         _loadContexts.Add(loadContext);
-                        _logger.LogInformation("Successfully loaded plugin: {LoaderName} from {Path}", loader.Name, dllPath);
+                        _logger.LogInformation("Successfully loaded plugin: {LoaderName} from {Path}", loader.Name, dllFile);
                     }
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to load plugin assembly from path: {Path}", dllPath);
+                _logger.LogError(ex, "Failed to load plugin assembly from path: {Path}", dllFile);
+                continue;
             }
         }
     }
 
-    /// <summary>
-    /// Returns a read-only collection of successfully loaded and active loaders.
-    /// </summary>
-    /// <returns>A list of active <see cref="ITradeFileLoader"/> implementations.</returns>
-    public IReadOnlyCollection<ITradeFileLoader> GetActiveLoaders() => _activeLoaders.AsReadOnly();
-
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="filePath"></param>
-    /// <returns>Specific ITradeFileLoader to parse input file format.</returns>
-    public ITradeFileLoader? GetLoaderForFile(string filePath)
-    {
-        var ext = Path.GetExtension(filePath);
-        return _activeLoaders.FirstOrDefault(l => l.SupportedExtensions.Contains(ext));
-
-    }
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

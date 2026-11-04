@@ -1,5 +1,8 @@
 namespace TradingMonitor.Infrastructure.Settings;
 
+/// <summary>
+/// Configuration options for the directory definition.
+/// </summary>
 public class DirectorySettings
 {
     /// <summary>

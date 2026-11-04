@@ -16,7 +16,6 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Header -->
         <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,20">
             <TextBlock Text="Application Settings" 
                    FontSize="18" 
@@ -34,7 +33,6 @@
                 FontSize="14"/>
         </DockPanel>
 
-        <!-- Input Directory Setting -->
         <StackPanel Grid.Row="1" Margin="0,0,0,15">
             <TextBlock Text="Input Directory Path" FontWeight="Medium" Margin="0,0,0,5"/>
             <Grid>
@@ -54,7 +52,6 @@
             </Grid>
         </StackPanel>
 
-        <!-- Polling Interval Setting -->
         <StackPanel Grid.Row="2" Margin="0,0,0,20">
             <DockPanel LastChildFill="False" Margin="0,0,0,5">
                 <TextBlock Text="Polling Interval (Seconds)" FontWeight="Medium" DockPanel.Dock="Left"/>
@@ -68,7 +65,6 @@
             
         </StackPanel>
 
-        <!-- Action Panel -->
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>

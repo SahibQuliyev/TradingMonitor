@@ -1,108 +1,125 @@
-//using FluentAssertions;
-//using Microsoft.Extensions.Logging;
-//using Microsoft.Extensions.Options;
-//using NSubstitute;
-//using TradingMonitor.Domain.Interfaces;
-//using TradingMonitor.Domain.Models;
-//using TradingMonitor.Infrastructure.Plugins;
-//using TradingMonitor.Infrastructure.Services;
-//using TradingMonitor.Infrastructure.Settings;
-//using TradingMonitor.Infrastructure.Tests.Builders;
+using FluentAssertions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using NSubstitute;
+using TradingMonitor.Domain.Interfaces;
+using TradingMonitor.Domain.Models;
+using TradingMonitor.Infrastructure.Plugins;
+using TradingMonitor.Infrastructure.Services;
+using TradingMonitor.Infrastructure.Settings;
+using TradingMonitor.Infrastructure.Tests.Builders;
 
-//namespace TradingMonitor.Infrastructure.Tests;
+namespace TradingMonitor.Infrastructure.Tests;
 
-//public class TradeDirectoryProcessorTests : IDisposable
-//{
-//    private readonly string _inputDirectory;
+public class TradeDirectoryProcessorTests : IDisposable
+{
+    private readonly string _testBaseDirectory;
+    private readonly string _unprocessedDirectory;
+    private readonly string _quarantineDirectory;
+    private readonly string _processedDirectory;
 
-//    private readonly ILogger<TradeDirectoryProcessor> _loggerMock;
-//    private readonly IPluginManager _pluginManagerMock;
-//    private readonly ITradeFileLoader _loaderMock;
-//    private readonly DirectorySettings _directorySettings;
-//    private readonly ProcessorSettings _processorSettings;
+    private readonly ILogger<TradeDirectoryProcessor> _loggerMock;
+    private readonly IPluginManager _pluginManagerMock;
+    private readonly ITradeFileLoader _loaderMock;
 
-//    public TradeDirectoryProcessorTests()
-//    {
-//        _inputDirectory = Path.Combine(Path.GetTempPath(), "TradingMonitorTests");
+    private readonly DirectorySettings _directorySettings;
+    private readonly ProcessorSettings _processorSettings;
+    private readonly TradeDirectoryProcessor _processor;
 
-//        Directory.CreateDirectory(_inputDirectory);
+    public TradeDirectoryProcessorTests()
+    {
+        _testBaseDirectory = Path.Combine(Path.GetTempPath(), "TradingMonitorTests_" + Guid.NewGuid().ToString("N"));
+        _unprocessedDirectory = Path.Combine(_testBaseDirectory, "Unprocessed");
+        _quarantineDirectory = Path.Combine(_testBaseDirectory, "Quarantine");
+        _processedDirectory = Path.Combine(_testBaseDirectory, "Processed");
 
-//        _loggerMock = Substitute.For<ILogger<TradeDirectoryProcessor>>();
-//        _pluginManagerMock = Substitute.For<IPluginManager>();
-//        _loaderMock = Substitute.For<ITradeFileLoader>();
+        Directory.CreateDirectory(_unprocessedDirectory);
+        Directory.CreateDirectory(_quarantineDirectory);
+        Directory.CreateDirectory(_processedDirectory);
 
-//        _directorySettings = new DirectorySettings
-//        {
-//            DirectoryPath = _inputDirectory
-//        };
+        _loggerMock = Substitute.For<ILogger<TradeDirectoryProcessor>>();
+        _pluginManagerMock = Substitute.For<IPluginManager>();
+        _loaderMock = Substitute.For<ITradeFileLoader>();
 
-//        _processorSettings = new ProcessorSettings
-//        {
-//            MaxFileAccessRetries = 1,
-//            FileAccessRetryDelayMs = 10,
-//            MaxTradeItemExtractionAttempts = 2
-//        };
-//    }
+        _directorySettings = new DirectorySettings
+        {
+            DirectoryPath = _testBaseDirectory
+        };
 
-//    [Fact]
-//    public async Task ProcessFilesAsync_Should_LoadItems_And_TriggerEvent_When_ValidFileExists()
-//    {
-//        // Arrange
-//        var filePath = Path.Combine(_inputDirectory, "trades.csv");
-//        await File.WriteAllTextAsync(filePath, "mock-data");
+        _processorSettings = new ProcessorSettings
+        {
+            MaxFileAccessRetries = 1,
+            FileAccessRetryDelayMs = 10,
+            MaxTradeItemExtractionAttempts = 2
+        };
 
-//        _pluginManagerMock.GetLoaderForFile(filePath).Returns(_loaderMock);
+        var directorySettingsMonitor = Substitute.For<IOptionsMonitor<DirectorySettings>>();
+        directorySettingsMonitor.CurrentValue.Returns(_directorySettings);
 
-//        var mockTradeItem = new TradeItemBuilder().Build();
-//        var expectedItems = new List<TradeItem> { mockTradeItem };
+        var processorSettingsWrapper = Options.Create(_processorSettings);
 
-//        _loaderMock.LoadAsync(filePath, Arg.Any<CancellationToken>()).Returns(expectedItems);
+        _processor = new TradeDirectoryProcessor(
+            _loggerMock,
+            _pluginManagerMock,
+            directorySettingsMonitor,
+            processorSettingsWrapper);
+    }
 
-//        var directorySettingsWrapper = Options.Create(_directorySettings);
-//        var processorSettingsWrapper = Options.Create(_processorSettings);
-//        var processor = new TradeDirectoryProcessor(_loggerMock, _pluginManagerMock, directorySettingsWrapper, processorSettingsWrapper);
+    [Fact]
+    public async Task ProcessFilesAsync_Should_LoadItems_And_TriggerEvent_When_ValidFileExists()
+    {
+        // Arrange
+        var filePath = Path.Combine(_unprocessedDirectory, "trades.csv");
+        await File.WriteAllTextAsync(filePath, "mock-data");
 
-//        IReadOnlyCollection<TradeItem>? capturedItems = null;
-//        processor.FilesLoaded += (_, items) => capturedItems = items;
+        var expectedItem = new TradeItemBuilder().Build();
+        _loaderMock.SupportedExtensions.Returns([".csv"]);
+        _loaderMock.LoadAsync(filePath, Arg.Any<CancellationToken>()).Returns([expectedItem]);
 
-//        // Act
-//        await processor.ProcessFilesAsync(CancellationToken.None);
+        _pluginManagerMock.GetLoaderForFile(filePath).Returns(_loaderMock);
 
-//        // Assert
-//        capturedItems.Should().NotBeNull();
-//        capturedItems.Should().BeEquivalentTo(expectedItems);
-//    }
+        IReadOnlyCollection<TradeItem>? capturedItems = null;
+        _processor.FilesLoaded += (_, items) => capturedItems = items;
 
-//    [Fact]
-//    public async Task ProcessFilesAsync_Should_MoveFileToQuarantine_When_ExtractionFailsMaxAttempts()
-//    {
-//        // Arrange
-//        var filePath = Path.Combine(_inputDirectory, "bad_trades.csv");
-//        await File.WriteAllTextAsync(filePath, "empty-or-invalid");
+        // Act
+        await _processor.ProcessFilesAsync(CancellationToken.None);
 
-//        _pluginManagerMock.GetLoaderForFile(filePath).Returns(_loaderMock);
-//        _loaderMock.LoadAsync(filePath, Arg.Any<CancellationToken>()).Returns([]);
+        // Assert
+        capturedItems.Should().NotBeNull();
+        capturedItems.Should().HaveCount(1);
+        File.Exists(filePath).Should().BeFalse();
+        File.Exists(Path.Combine(_processedDirectory, "trades.csv")).Should().BeTrue();
+    }
 
-//        var optionsWrapper = Options.Create(_directorySettings);
-//        var processor = new TradeDirectoryProcessor(_loggerMock, _pluginManagerMock, optionsWrapper);
+    [Fact]
+    public async Task ProcessFilesAsync_Should_MoveFileToQuarantine_When_ExtractionFailsMaxAttempts()
+    {
+        // Arrange
+        var filePath = Path.Combine(_unprocessedDirectory, "bad_trades.csv");
+        await File.WriteAllTextAsync(filePath, "empty-or-invalid");
 
-//        // Act
-//        await processor.ProcessFilesAsync(CancellationToken.None);
-//        // Second attempt to trigger the max extraction attempts
-//        await processor.ProcessFilesAsync(CancellationToken.None);
+        _loaderMock.SupportedExtensions.Returns([".csv"]);
+        _loaderMock.LoadAsync(filePath, Arg.Any<CancellationToken>()).Returns(Array.Empty<TradeItem>());
 
-//        // Assert
-//        File.Exists(filePath).Should().BeFalse("File should be moved from the input directory");
+        _pluginManagerMock.GetLoaderForFile(filePath).Returns(_loaderMock);
 
-//        var quarantinedFiles = Directory.GetFiles(_quarantineDirectory);
-//        quarantinedFiles.Should().ContainSingle(f => f.Contains("bad_trades.csv"));
-//    }
+        // Act
+        await _processor.ProcessFilesAsync(CancellationToken.None);
+        File.Exists(filePath).Should().BeTrue("File should still be in unprocessed directory on first failure");
 
-//    public void Dispose()
-//    {
-//        if (Directory.Exists(_testBaseDirectory))
-//        {
-//            Directory.Delete(_testBaseDirectory, true);
-//        }
-//    }
-//}
+        await _processor.ProcessFilesAsync(CancellationToken.None);
+
+        // Assert
+        File.Exists(filePath).Should().BeFalse("File should be moved from the unprocessed directory after max attempts");
+        var quarantinedFiles = Directory.GetFiles(_quarantineDirectory);
+        quarantinedFiles.Should().ContainSingle(f => f.Contains("bad_trades.csv"));
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_testBaseDirectory))
+        {
+            try { Directory.Delete(_testBaseDirectory, true); } catch { }
+        }
+    }
+}

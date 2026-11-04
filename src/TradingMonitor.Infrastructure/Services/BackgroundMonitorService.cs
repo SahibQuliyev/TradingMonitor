@@ -7,7 +7,7 @@ using TradingMonitor.Infrastructure.Settings;
 namespace TradingMonitor.Infrastructure.Services;
 
 /// <summary>
-/// Background service that periodically triggers the trade directory processor.
+/// Background service that periodically triggers the trade directory processor with support for dynamic interval changes.
 /// </summary>
 public class BackgroundMonitorService : BackgroundService
 {
@@ -17,12 +17,21 @@ public class BackgroundMonitorService : BackgroundService
 
     private int _previousPollingIntervalSeconds;
 
+    /// <summary>
+    /// Occurs when new trade files have been successfully loaded and processed.
+    /// </summary>
     public event EventHandler<IReadOnlyCollection<TradeItem>>? FilesLoaded
     {
         add => _processor.FilesLoaded += value;
         remove => _processor.FilesLoaded -= value;
     }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BackgroundMonitorService"/> class.
+    /// </summary>
+    /// <param name="logger">The diagnostic logger instance.</param>
+    /// <param name="processor">The trade directory processor service.</param>
+    /// <param name="monitorOptions">The monitor settings options monitor for real-time configuration updates.</param>
     public BackgroundMonitorService(
         ILogger<BackgroundMonitorService> logger,
         ITradeDirectoryProcessor processor,
@@ -40,19 +49,21 @@ public class BackgroundMonitorService : BackgroundService
 
             _previousPollingIntervalSeconds = newOptions.PollingIntervalSeconds;
             _monitorOptions.PollingIntervalSeconds = newOptions.PollingIntervalSeconds;
-            _logger.LogInformation("Directory monitoring updated with a {Interval}s interval",
+            _logger.LogInformation("Directory monitoring interval updated to {Interval}s",
                _monitorOptions.PollingIntervalSeconds);
         });
     }
 
+    /// <summary>
+    /// Executes the background monitoring loop, processing the trade directory at configured intervals.
+    /// </summary>
+    /// <param name="stoppingToken">A token that indicates when the background service is stopping.</param>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _logger.LogInformation("Directory monitoring started with a {Interval}s interval",
             _monitorOptions.PollingIntervalSeconds);
 
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(_monitorOptions.PollingIntervalSeconds));
-
-        while (!stoppingToken.IsCancellationRequested && await timer.WaitForNextTickAsync(stoppingToken))
+        while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
@@ -61,6 +72,15 @@ public class BackgroundMonitorService : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred while monitoring directory.");
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(_monitorOptions.PollingIntervalSeconds), stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
             }
         }
     }

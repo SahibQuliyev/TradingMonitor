@@ -7,6 +7,10 @@ using TradingMonitor.Infrastructure.Settings;
 
 namespace TradingMonitor.Infrastructure.Services;
 
+/// <summary>
+/// Monitors and processes trade files from configured directories using dynamically loaded plugins, 
+/// managing file readiness checks, failure tracking, and directory routing (Processed/Quarantine).
+/// </summary>
 public class TradeDirectoryProcessor : ITradeDirectoryProcessor
 {
     private readonly ILogger<TradeDirectoryProcessor> _logger;
@@ -22,8 +26,16 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
 
     private readonly ConcurrentDictionary<string, int> _failedFiles = new();
 
+    /// <inheritdoc />
     public event EventHandler<IReadOnlyCollection<TradeItem>>? FilesLoaded;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TradeDirectoryProcessor"/> class.
+    /// </summary>
+    /// <param name="logger">The diagnostic logger instance.</param>
+    /// <param name="plugin">The plugin manager providing file loader instances.</param>
+    /// <param name="directorySettings">The options monitor for root directory path configurations.</param>
+    /// <param name="processorSettings">The static or bound processor configurations (retries, attempts).</param>
     public TradeDirectoryProcessor(
         ILogger<TradeDirectoryProcessor> logger,
         IPluginManager plugin,
@@ -51,9 +63,14 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
         });
     }
 
+    /// <summary>
+    /// Asynchronously scans the unprocessed directory, checks file readiness, resolves appropriate loaders,
+    /// parses trade items, and handles file relocation or quarantine procedures.
+    /// </summary>
+    /// <param name="cancellationToken">A token that indicates when the asynchronous operation should be canceled.</param>
+    /// <returns>A task representing the asynchronous directory processing operation.</returns>
     public async Task ProcessFilesAsync(CancellationToken cancellationToken)
     {
-
         Directory.CreateDirectory(_unprocessedDirectoryPath);
 
         var newFiles = Directory.GetFiles(_unprocessedDirectoryPath);
@@ -98,12 +115,16 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
             }
             catch (Exception ex)
             {
-                HandleFailedFile(filePath);
                 _logger.LogError(ex, "Failed to load file: {FilePath}", filePath);
+                HandleFailedFile(filePath);
             }
         });
     }
 
+    /// <summary>
+    /// Tracks extraction failures for a given file and routes it to the quarantine directory if maximum attempts are exceeded.
+    /// </summary>
+    /// <param name="filePath">The absolute path of the problematic file.</param>
     private void HandleFailedFile(string filePath)
     {
         _logger.LogWarning("No trade items were loaded from file: {FilePath}", filePath);
@@ -126,6 +147,12 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
         }
     }
 
+    /// <summary>
+    /// Moves a file to a destination folder, appending a unique identifier if a filename collision occurs, 
+    /// and clears its tracking history from failed attempts.
+    /// </summary>
+    /// <param name="filePath">The source file path.</param>
+    /// <param name="destBasePath">The target base directory path.</param>
     private void MoveFile(string filePath, string destBasePath)
     {
         Directory.CreateDirectory(destBasePath);
@@ -142,7 +169,14 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
         _failedFiles.TryRemove(filePath, out _);
     }
 
-    private async Task<bool> IsFileReadyAsync(string filePath, CancellationToken ct)
+    /// <summary>
+    /// Verifies whether a file has finished writing and can be safely opened for reading, 
+    /// utilizing retry attempts and delay intervals.
+    /// </summary>
+    /// <param name="filePath">The absolute path of the file to check.</param>
+    /// <param name="cancelationToken">The cancellation token.</param>
+    /// <returns><c>true</c> if the file is accessible; otherwise, <c>false</c>.</returns>
+    private async Task<bool> IsFileReadyAsync(string filePath, CancellationToken cancellationToken)
     {
         for (var i = 0; i < _processorSettings.MaxFileAccessRetries; i++)
         {
@@ -153,12 +187,15 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
             }
             catch (IOException)
             {
-                await Task.Delay(_processorSettings.FileAccessRetryDelayMs, ct);
+                await Task.Delay(_processorSettings.FileAccessRetryDelayMs, cancellationToken);
             }
         }
         return false;
     }
 
+    /// <summary>
+    /// Recalculates subdirectory paths (Unprocessed, Processed, Quarantine) based on the root directory path.
+    /// </summary>
     private void RecalculatePaths()
     {
         _unprocessedDirectoryPath = Path.Combine(_directoryPath, "Unprocessed");

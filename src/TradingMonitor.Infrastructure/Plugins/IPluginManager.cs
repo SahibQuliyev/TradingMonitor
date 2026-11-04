@@ -1,38 +1,23 @@
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Hosting;
 using TradingMonitor.Domain.Interfaces;
 
 namespace TradingMonitor.Infrastructure.Plugins;
 
 /// <summary>
-/// Defines the management contract for handling the lifecycle of external plugins.
+/// Defines a contract for managing, loading, and resolving external trade file loader plugins at runtime.
 /// </summary>
-public interface IPluginManager
+public interface IPluginManager : IHostedService
 {
     /// <summary>
-    /// Scans the plugins directory and activates loaders allowed by the configuration.
+    /// Copies newly selected external plugin files into the working plugin directory and loads them dynamically at runtime.
     /// </summary>
-    /// <param name="pluginsDirectory">The absolute or relative path to the plugins folder.</param>
-    /// <param name="enabledLoaderNames">A collection of allowed loader names from the settings.</param>
-    /// <param name="logger">The diagnostic logger instance.</param>
-    public void InitializePlugins(string pluginsDirectory);
+    /// <param name="filePaths">The absolute file paths of the plugin DLLs selected by the user.</param>
+    public void HandlePluginsLoading(string[] filePaths);
 
     /// <summary>
-    /// Returns a read-only collection of successfully loaded and active loaders.
+    /// Finds and returns the appropriate trade file loader capable of parsing the specified file based on its extension.
     /// </summary>
-    /// <returns>A list of active <see cref="ITradeFileLoader"/> implementations.</returns>
-    public IReadOnlyCollection<ITradeFileLoader> GetActiveLoaders();
-
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="filePath"></param>
-    /// <returns>Specific ITradeFileLoader to parse input file format.</returns>
+    /// <param name="filePath">The path of the file to be processed.</param>
+    /// <returns>A matching <see cref="ITradeFileLoader"/> instance, or <c>null</c> if no compatible loader is found.</returns>
     public ITradeFileLoader? GetLoaderForFile(string filePath);
-
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="dllFiles"></param>
-    public void HandlePluginsLoading(string[] fileNames);
-
 }
