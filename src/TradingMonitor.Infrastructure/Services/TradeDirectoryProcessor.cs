@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TradingMonitor.Domain.Models;
+using TradingMonitor.Infrastructure.Plugins;
 using TradingMonitor.Infrastructure.Settings;
 
 namespace TradingMonitor.Infrastructure.Services;
@@ -9,7 +10,7 @@ namespace TradingMonitor.Infrastructure.Services;
 public class TradeDirectoryProcessor : ITradeDirectoryProcessor
 {
     private readonly ILogger<TradeDirectoryProcessor> _logger;
-    private readonly ITradeLoaderRegistry _loaderRegistry;
+    private readonly IPluginManager _pluginManager;
     private readonly ProcessorSettings _processorSettings;
 
     private string _directoryPath;
@@ -25,12 +26,12 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
 
     public TradeDirectoryProcessor(
         ILogger<TradeDirectoryProcessor> logger,
-        ITradeLoaderRegistry loaderRegistry,
+        IPluginManager plugin,
         IOptionsMonitor<DirectorySettings> directorySettings,
         IOptions<ProcessorSettings> processorSettings)
     {
         _logger = logger;
-        _loaderRegistry = loaderRegistry;
+        _pluginManager = plugin;
 
         _directoryPath = directorySettings.CurrentValue.DirectoryPath;
         _processorSettings = processorSettings.Value;
@@ -68,7 +69,7 @@ public class TradeDirectoryProcessor : ITradeDirectoryProcessor
 
         await Parallel.ForEachAsync(newFiles, cancellationToken, async (filePath, ct) =>
         {
-            var loader = _loaderRegistry.GetLoaderForFile(filePath);
+            var loader = _pluginManager.GetLoaderForFile(filePath);
             if (loader == null)
             {
                 _logger.LogWarning("No loader found for file: {FilePath}", filePath);

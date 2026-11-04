@@ -1,4 +1,5 @@
-﻿using TradingMonitor.Domain.Interfaces;
+using Microsoft.Extensions.Logging;
+using TradingMonitor.Domain.Interfaces;
 
 namespace TradingMonitor.Infrastructure.Plugins;
 
@@ -12,11 +13,26 @@ public interface IPluginManager
     /// </summary>
     /// <param name="pluginsDirectory">The absolute or relative path to the plugins folder.</param>
     /// <param name="enabledLoaderNames">A collection of allowed loader names from the settings.</param>
-    public void InitializePlugins(string pluginsDirectory, IEnumerable<string> enabledLoaderNames);
+    /// <param name="logger">The diagnostic logger instance.</param>
+    public void InitializePlugins(string pluginsDirectory);
 
     /// <summary>
     /// Returns a read-only collection of successfully loaded and active loaders.
     /// </summary>
     /// <returns>A list of active <see cref="ITradeFileLoader"/> implementations.</returns>
     public IReadOnlyCollection<ITradeFileLoader> GetActiveLoaders();
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="filePath"></param>
+    /// <returns>Specific ITradeFileLoader to parse input file format.</returns>
+    public ITradeFileLoader? GetLoaderForFile(string filePath);
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="dllFiles"></param>
+    public void HandlePluginsLoading(string[] fileNames);
+
 }

@@ -1,7 +1,5 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using TradingMonitor.Domain.Interfaces;
-using TradingMonitor.Infrastructure.Loaders;
 using TradingMonitor.Infrastructure.Plugins;
 using TradingMonitor.Infrastructure.Services;
 using TradingMonitor.Infrastructure.Settings;
@@ -22,8 +20,8 @@ public static class DependencyInjector
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
-        services.AddSingleton<ITradeLoaderRegistry, TradeLoaderRegistry>();
         services.AddSingleton<ITradeDirectoryProcessor, TradeDirectoryProcessor>();
+        services.AddSingleton<IPluginManager, PluginManager>();
         services.AddSingleton<SettingsService>();
 
         return services;
@@ -31,19 +29,10 @@ public static class DependencyInjector
 
     public static IServiceCollection AddBackgroundServices(this IServiceCollection services)
     {
+        //services.AddSingleton<PluginInitializationService>();
+        services.AddHostedService<PluginInitializationService>();
         services.AddSingleton<BackgroundMonitorService>();
         services.AddHostedService(provider => provider.GetRequiredService<BackgroundMonitorService>());
-
-        return services;
-    }
-
-    public static IServiceCollection AddLoaders(this IServiceCollection services)
-    {
-        services.AddSingleton<IPluginManager, PluginManager>();
-
-        services.AddSingleton<ITradeFileLoader, CsvTradeFileLoader>();
-        services.AddSingleton<ITradeFileLoader, TxtTradeFileLoader>();
-        services.AddSingleton<ITradeFileLoader, XmlTradeFileLoader>();
 
         return services;
     }

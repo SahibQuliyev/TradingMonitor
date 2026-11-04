@@ -1,11 +1,5 @@
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using TradingMonitor.Domain.Interfaces;
-using TradingMonitor.Infrastructure.Loaders;
-using TradingMonitor.Infrastructure.Plugins;
-using TradingMonitor.Infrastructure.Services;
-using TradingMonitor.Infrastructure.Settings;
 using TradingMonitor.UI.Logging;
 using TradingMonitor.UI.ViewModels;
 

@@ -10,25 +10,64 @@ namespace TradingMonitor.Infrastructure.Plugins;
 public class PluginManager : IPluginManager
 {
     private const string PluginSearchPattern = "*.dll";
-    private readonly ILogger<PluginManager> _logger;
     private readonly List<ITradeFileLoader> _activeLoaders = [];
     private readonly List<PluginLoadContext> _loadContexts = [];
+    private readonly ILogger<PluginManager> _logger;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="PluginManager"/> class.
-    /// </summary>
-    /// <param name="logger">The diagnostic logger instance.</param>
     public PluginManager(ILogger<PluginManager> logger)
     {
         _logger = logger;
     }
 
-    /// <inheritdoc />
-    public void InitializePlugins(string pluginsDirectory, IEnumerable<string> enabledLoaderNames)
+    /// <summary>
+    /// Scans the plugins directory and activates loaders allowed by the configuration.
+    /// </summary>
+    /// <param name="pluginsDirectory">The absolute or relative path to the plugins folder.</param>
+    /// <param name="enabledLoaderNames">A collection of allowed loader names from the settings.</param>
+    /// <param name="logger">The diagnostic logger instance.</param>
+    public void InitializePlugins(string pluginsDirectory)
     {
-        var enabledSet = new HashSet<string>(enabledLoaderNames, StringComparer.OrdinalIgnoreCase);
         var dllFiles = Directory.GetFiles(pluginsDirectory, PluginSearchPattern, SearchOption.AllDirectories);
 
+        LoadPlugins(dllFiles);
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="dllFiles"></param>
+    public void HandlePluginsLoading(string[] filePaths)
+    {
+        foreach (var filePath in filePaths)
+        {
+            try
+            {
+                var destinationFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, _);
+                Directory.CreateDirectory(destinationFolder);
+
+                var fileName = Path.GetFileName(filePath);
+                var destinationPath = Path.Combine(destinationFolder, fileName);
+
+                // Копируем выбранную DLL в рабочую папку плагинов (если её там еще нет)
+                if (!File.Exists(destinationPath))
+                {
+                    File.Copy(filePath, destinationPath);
+                }
+
+                // Здесь можно вызвать метод вашего PluginManager для динамической до-загрузки 
+                // или просто уведомить пользователя, что файл успешно добавлен
+            }
+            catch (Exception ex)
+            {
+                // Обработка ошибок (например, файл заблокирован или нет прав)
+            }
+        }
+        LoadPlugins(fileNames);
+    }
+
+
+    private void LoadPlugins(string[] dllFiles)
+    {
         foreach (var dllPath in dllFiles)
         {
             try
@@ -43,16 +82,10 @@ public class PluginManager : IPluginManager
                 {
                     if (Activator.CreateInstance(type) is ITradeFileLoader loader)
                     {
-                        if (enabledSet.Count == 0 || enabledSet.Contains(loader.Name))
-                        {
-                            _activeLoaders.Add(loader);
-                            _loadContexts.Add(loadContext);
-                            _logger.LogInformation("Successfully loaded plugin: {LoaderName} from {Path}", loader.Name, dllPath);
-                        }
-                        else
-                        {
-                            _logger.LogDebug("Plugin {LoaderName} found but skipped by configuration.", loader.Name);
-                        }
+
+                        _activeLoaders.Add(loader);
+                        _loadContexts.Add(loadContext);
+                        _logger.LogInformation("Successfully loaded plugin: {LoaderName} from {Path}", loader.Name, dllPath);
                     }
                 }
             }
@@ -63,6 +96,21 @@ public class PluginManager : IPluginManager
         }
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Returns a read-only collection of successfully loaded and active loaders.
+    /// </summary>
+    /// <returns>A list of active <see cref="ITradeFileLoader"/> implementations.</returns>
     public IReadOnlyCollection<ITradeFileLoader> GetActiveLoaders() => _activeLoaders.AsReadOnly();
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="filePath"></param>
+    /// <returns>Specific ITradeFileLoader to parse input file format.</returns>
+    public ITradeFileLoader? GetLoaderForFile(string filePath)
+    {
+        var ext = Path.GetExtension(filePath);
+        return _activeLoaders.FirstOrDefault(l => l.SupportedExtensions.Contains(ext));
+
+    }
 }

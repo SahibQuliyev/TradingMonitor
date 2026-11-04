@@ -1,8 +1,11 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
 using TradingMonitor.Domain.Models;
+using TradingMonitor.Infrastructure.Plugins;
 using TradingMonitor.Infrastructure.Services;
 using TradingMonitor.UI.Logging;
 
@@ -16,6 +19,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly Dispatcher _dispatcher;
     private readonly UiLoggerProvider _loggerProvider;
+    private readonly IPluginManager _pluginManager;
 
     [ObservableProperty]
     public partial bool IsSettingsOpen { get; set; }
@@ -46,11 +50,17 @@ public partial class MainViewModel : ObservableObject
     /// <param name="monitorService">The trade directory monitor background service.</param>
     /// /// <param name="settingsViewModel">The settings view model instance.</param>
     /// <param name="loggerProvider">The UI logger provider.</param>
-    public MainViewModel(BackgroundMonitorService monitorService, SettingsViewModel settingsViewModel, UiLoggerProvider loggerProvider)
+    /// <param name="pluginManager": The plugin manager responsible for loading trade file parsers.</param>
+    public MainViewModel(
+        BackgroundMonitorService monitorService,
+        SettingsViewModel settingsViewModel,
+        UiLoggerProvider loggerProvider,
+        IPluginManager pluginManager)
     {
         _dispatcher = Dispatcher.CurrentDispatcher;
         SettingsViewModel = settingsViewModel;
         _loggerProvider = loggerProvider;
+        _pluginManager = pluginManager;
 
         monitorService.FilesLoaded += OnFilesLoaded;
         SettingsViewModel.OnSettingsSaved += (sender, e) => IsSettingsOpen = false;
@@ -80,5 +90,24 @@ public partial class MainViewModel : ObservableObject
     private void ToggleSettings()
     {
         IsSettingsOpen = !IsSettingsOpen;
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    [RelayCommand]
+    private void LoadPlugins()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Select Plugin DLLs",
+            Filter = "Plugin DLL files (*.dll)|*.dll|All files (*.*)|*.*",
+            Multiselect = true
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            _pluginManager.HandlePluginsLoading(dialog.FileNames);
+        }
     }
 }

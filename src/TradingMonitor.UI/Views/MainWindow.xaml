@@ -34,11 +34,19 @@
                    Foreground="Gray" />
             </StackPanel>
 
-            <Button Content="⚙ Settings" 
-            Command="{Binding ToggleSettingsCommand}" 
-            DockPanel.Dock="Right"
-            Width="160"
-            Padding="12,4"/>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Button Content="📦 Load Plugins" 
+                    Command="{Binding LoadPluginsCommand}" 
+                    Width="160"
+                    Padding="12,4"/>
+
+                <Button Content="⚙ Settings" 
+                    Command="{Binding ToggleSettingsCommand}"
+                    Margin="10,0,0,0" 
+                    Width="160"
+                    Padding="12,4"/>
+            </StackPanel>
+
         </DockPanel>
 
         <DataGrid Grid.Row="1" 

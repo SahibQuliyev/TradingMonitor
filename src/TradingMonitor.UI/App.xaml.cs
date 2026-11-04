@@ -1,11 +1,7 @@
-using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using TradingMonitor.Infrastructure.Extensions;
-using TradingMonitor.Infrastructure.Plugins;
-using TradingMonitor.Infrastructure.Settings;
 using TradingMonitor.UI.Extensions;
 using TradingMonitor.UI.Logging;
 using TradingMonitor.UI.ViewModels;
@@ -36,9 +32,7 @@ public partial class App : Application
                 services.AddSettings(configuration)
                         .AddApplicationServices()
                         .AddBackgroundServices()
-                        .AddLoaders()
                         .AddViewModels()
-                        .AddTradePlugins()
                         .AddLogging(uiLoggerProvider);
             })
             .Build();
